@@ -1,109 +1,100 @@
-# Demo
+# Oxlint + NX Module Boundaries Demo
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+This repo demonstrates how to use [oxlint](https://oxc.rs/docs/guide/usage/linter.html) with the [@nx/eslint-plugin](https://nx.dev/nx-api/eslint-plugin) to enforce module boundaries in an NX monorepo.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Setup
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/js?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
-
-## Generate a library
+### 1. Install dependencies
 
 ```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+npm install -D oxlint @nx/eslint-plugin
 ```
 
-## Run tasks
+### 2. Configure oxlint
 
-To build the library use:
+Create `.oxlintrc.json` in the root of your workspace:
+
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@nx/eslint-plugin"],
+  "rules": {
+    "@nx/enforce-module-boundaries": [
+      "error",
+      {
+        "enforceBuildableLibDependency": true,
+        "allow": [],
+        "depConstraints": [
+          {
+            "sourceTag": "type:shared",
+            "onlyDependOnLibsWithTags": ["type:shared"]
+          },
+          {
+            "sourceTag": "type:feature",
+            "onlyDependOnLibsWithTags": ["type:shared", "type:feature"]
+          },
+          {
+            "sourceTag": "scope:a",
+            "onlyDependOnLibsWithTags": ["scope:a", "type:shared"]
+          },
+          {
+            "sourceTag": "scope:b",
+            "onlyDependOnLibsWithTags": ["scope:b", "type:shared"]
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### 3. Add tags to your projects
+
+In each project's `project.json`, add tags:
+
+```json
+{
+  "name": "my-lib",
+  "tags": ["type:feature", "scope:a"]
+}
+```
+
+### 4. Run the linter
 
 ```sh
-npx nx build pkg1
+npx oxlint
 ```
 
-To run any task with Nx use:
+## Project Structure
 
-```sh
-npx nx <target> <project-name>
+This demo includes three libraries with the following tags:
+
+| Library | Tags |
+|---------|------|
+| `shared-utils` | `type:shared` |
+| `feature-a` | `type:feature`, `scope:a` |
+| `feature-b` | `type:feature`, `scope:b` |
+
+## Module Boundary Rules
+
+The configuration enforces:
+
+- `type:shared` libs can only depend on other `type:shared` libs
+- `type:feature` libs can depend on `type:shared` and `type:feature` libs
+- `scope:a` libs can only depend on `scope:a` or `type:shared` libs
+- `scope:b` libs can only depend on `scope:b` or `type:shared` libs
+
+## Testing a Violation
+
+The file `packages/feature-a/src/lib/feature-a.ts` contains an import from `@demo/feature-b`. This violates the module boundary rules because `scope:a` cannot depend on `scope:b`.
+
+Run `npm run lint` to see the violation:
+
+```
+@nx(enforce-module-boundaries): A project tagged with "scope:a" can only depend on libs tagged with "scope:a", "type:shared"
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+## Links
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Versioning and releasing
-
-To version and release the library use
-
-```
-npx nx release
-```
-
-Pass `--dry-run` to see what would happen without actually releasing the library.
-
-[Learn more about Nx release &raquo;](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Keep TypeScript project references up to date
-
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
-
-```sh
-npx nx sync
-```
-
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
-
-```sh
-npx nx sync:check
-```
-
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
-```
-
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Useful links
-
-Learn more:
-
-- [Learn more about this workspace setup](https://nx.dev/nx-api/js?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+- [Oxlint JS Plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins)
+- [NX Enforce Module Boundaries](https://nx.dev/nx-api/eslint-plugin/documents/enforce-module-boundaries)

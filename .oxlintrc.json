@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@nx/eslint-plugin"],
+  "rules": {
+    "@nx/enforce-module-boundaries": [
+      "error",
+      {
+        "enforceBuildableLibDependency": true,
+        "allow": [],
+        "depConstraints": [
+          {
+            "sourceTag": "type:shared",
+            "onlyDependOnLibsWithTags": ["type:shared"]
+          },
+          {
+            "sourceTag": "type:feature",
+            "onlyDependOnLibsWithTags": ["type:shared", "type:feature"]
+          },
+          {
+            "sourceTag": "scope:a",
+            "onlyDependOnLibsWithTags": ["scope:a", "type:shared"]
+          },
+          {
+            "sourceTag": "scope:b",
+            "onlyDependOnLibsWithTags": ["scope:b", "type:shared"]
+          }
+        ]
+      }
+    ]
+  }
+}
